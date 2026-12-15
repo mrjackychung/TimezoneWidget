@@ -113,6 +113,13 @@ public class TzService extends AccessibilityService {
             return;
         }
         if (step == 3) {
+            for (AccessibilityNodeInfo e : all) {
+                if (e.isEditable() && !text(e).isEmpty()) {
+                    String t = text(e);
+                    for (String w : REGION_US) if (t.equals(w)) { step = 2; return; }
+                    for (String w : REGION_AU) if (t.equals(w)) { step = 2; return; }
+                }
+            }
             String[] words = toH ? TARGET_H : TARGET_S;
             AccessibilityNodeInfo n = findClickable(all, words, false);
             if (n != null) { click(n); finish(); return; }
@@ -151,7 +158,11 @@ public class TzService extends AccessibilityService {
 
     private void click(AccessibilityNodeInfo n) {
         if (n == null) return;
-        n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        AccessibilityNodeInfo p = n;
+        for (int i = 0; i < 6 && p != null; i++) {
+            if (p.performAction(AccessibilityNodeInfo.ACTION_CLICK)) break;
+            p = p.getParent();
+        }
         lastClick = lastProgress = SystemClock.uptimeMillis();
     }
 
@@ -196,18 +207,21 @@ public class TzService extends AccessibilityService {
 
     /** First node matching the words that actually has a clickable ancestor (skips section headers). */
     private static AccessibilityNodeInfo findClickable(List<AccessibilityNodeInfo> all, String[] words, boolean exact) {
+        AccessibilityNodeInfo fallback = null;
         for (AccessibilityNodeInfo n : all) {
+            if (n.isEditable()) continue;               // never match the search box itself
             String t = text(n);
             if (t.isEmpty()) continue;
             for (String w : words) {
                 if (exact ? t.equals(w) : t.contains(w)) {
                     AccessibilityNodeInfo c = clickable(n);
-                    if (c != null && c.isEnabled()) return c;
+                    if (c != null && c.isEnabled() && !c.isEditable()) return c;
+                    if (fallback == null) fallback = n;
                     break;
                 }
             }
         }
-        return null;
+        return fallback;
     }
 
     private static AccessibilityNodeInfo clickable(AccessibilityNodeInfo n) {

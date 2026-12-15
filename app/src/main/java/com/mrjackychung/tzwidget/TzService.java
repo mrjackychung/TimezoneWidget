@@ -45,14 +45,14 @@ public class TzService extends AccessibilityService {
     public boolean onUnbind(android.content.Intent intent) { instance = null; return super.onUnbind(intent); }
 
     @Override
-    public void onDestroy() { instance = null; super.onDestroy(); }
+    public void onDestroy() { instance = null; removeOverlay(); super.onDestroy(); }
 
     @Override
     public void onInterrupt() { }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (target != null) { h.removeCallbacks(tick); h.postDelayed(tick, 500); }
+        if (target != null) { h.removeCallbacks(tick); h.postDelayed(tick, 150); }
     }
 
     void begin(String tz) {
@@ -62,7 +62,7 @@ public class TzService extends AccessibilityService {
         lastClick = 0;
         searched = false;
         h.removeCallbacks(tick);
-        h.postDelayed(tick, 1200);
+        h.postDelayed(tick, 350);
     }
 
     private void process() {
@@ -71,13 +71,13 @@ public class TzService extends AccessibilityService {
         if (now - startedAt > 60000) { fail(); return; }
         if (now - lastProgress > 15000) { fail(); return; }
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root != null && now - lastClick > 900) {
+        if (root != null && now - lastClick > 350) {
             List<AccessibilityNodeInfo> all = new ArrayList<>();
             walk(root, all, 0);
             doStep(all);
         }
         h.removeCallbacks(tick);
-        if (target != null) h.postDelayed(tick, 800);
+        if (target != null) h.postDelayed(tick, 300);
     }
 
     private void doStep(List<AccessibilityNodeInfo> all) {
@@ -142,9 +142,85 @@ public class TzService extends AccessibilityService {
     }
 
     private void finish() {
-        final String want = target;
+        final String tgt = target;
         target = null;
-        h.postDelayed(() -> showDone(want), 1300);
+        h.postDelayed(() -> showResult(tgt), 700);
+    }
+
+    private void showResult(String tgt) {
+        java.util.TimeZone.setDefault(null);
+        java.util.TimeZone cur = java.util.TimeZone.getDefault();
+        boolean ok = cur.getID().equals(tgt)
+                || cur.hasSameRules(java.util.TimeZone.getTimeZone(tgt));
+        String name = HONOLULU.equals(tgt) ? "🌺 Honolulu" : "🇦🇺 Sydney";
+        String time = new java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.getDefault())
+                .format(new java.util.Date());
+        if (ok) {
+            showOverlay("✅ 已經調好", "目前時區：" + name + "
+目前時間：" + time);
+        } else {
+            showOverlay("⚠️ 看起來沒有切換成功",
+                    "目前系統時區：" + cur.getID() + "
+想要的時區：" + name + "
+請再點一次 widget 試試。");
+        }
+    }
+
+    private android.view.View overlay;
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void removeOverlay() {
+        if (overlay != null) {
+            try {
+                ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(overlay);
+            } catch (Exception ignored) { }
+            overlay = null;
+        }
+    }
+
+    private void showOverlay(String title, String msg) {
+        removeOverlay();
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(16));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFFFFFFFF);
+        bg.setCornerRadius(dp(24));
+        box.setBackground(bg);
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(title);
+        t.setTextSize(20);
+        t.setTextColor(0xFF111111);
+        android.widget.TextView m = new android.widget.TextView(this);
+        m.setText(msg);
+        m.setTextSize(16);
+        m.setTextColor(0xFF333333);
+        m.setPadding(0, dp(12), 0, dp(16));
+        android.widget.Button b = new android.widget.Button(this);
+        b.setText("好");
+        b.setOnClickListener(v -> {
+            removeOverlay();
+            performGlobalAction(GLOBAL_ACTION_HOME);
+        });
+        box.addView(t);
+        box.addView(m);
+        box.addView(b);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                dp(300), android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.dimAmount = 0.5f;
+        lp.gravity = android.view.Gravity.CENTER;
+        try {
+            ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).addView(box, lp);
+            overlay = box;
+        } catch (Exception e) {
+            toast(title + " " + msg);
+        }
     }
 
     private void showDone(String want) {
@@ -183,7 +259,7 @@ public class TzService extends AccessibilityService {
             if (!t.isEmpty() && c < 14) { sb.append(t).append(" | "); c++; }
         }
         target = null;
-        toast("切換失敗（卡在步驟 " + step + "），畫面文字：" + sb);
+        showOverlay("⚠️ 切換失敗（卡在步驟 " + step + "）", "畫面文字：" + sb);
     }
 
     private void progress() { lastProgress = SystemClock.uptimeMillis(); }

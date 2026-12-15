@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">僅用於點擊 widget 時，自動在系統「日期與時間」設定頁切換時區（Honolulu / Sydney）。不會讀取或記錄其他內容。</string>
+</resources>

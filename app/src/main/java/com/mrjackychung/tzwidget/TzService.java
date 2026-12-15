@@ -1,0 +1,212 @@
+package com.mrjackychung.tzwidget;
+
+import android.accessibilityservice.AccessibilityService;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Drives the system "Date & time" settings screens to change the time zone. */
+public class TzService extends AccessibilityService {
+    static volatile TzService instance;
+    static final String HONOLULU = "Pacific/Honolulu";
+    static final String SYDNEY = "Australia/Sydney";
+
+    static final String[] TZ_ROW = {"time zone", "時區", "时区"};
+    static final String[] REGION_ROW = {"region", "地區", "地区", "區域", "区域"};
+    static final String[] REGION_US = {"united states", "美國", "美国"};
+    static final String[] REGION_AU = {"australia", "澳洲", "澳大利亞", "澳大利亚"};
+    static final String[] TARGET_H = {"honolulu", "hawaii", "夏威夷", "檀香山", "火奴魯魯", "火奴鲁鲁"};
+    static final String[] TARGET_S = {"sydney", "悉尼", "雪梨", "canberra", "堪培拉"};
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final Runnable tick = this::process;
+    private String target;
+    private int step;
+    private long startedAt, lastProgress, lastClick;
+
+    @Override
+    protected void onServiceConnected() { instance = this; }
+
+    @Override
+    public boolean onUnbind(android.content.Intent intent) { instance = null; return super.onUnbind(intent); }
+
+    @Override
+    public void onDestroy() { instance = null; super.onDestroy(); }
+
+    @Override
+    public void onInterrupt() { }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (target != null) { h.removeCallbacks(tick); h.postDelayed(tick, 500); }
+    }
+
+    void begin(String tz) {
+        target = tz;
+        step = 0;
+        startedAt = lastProgress = SystemClock.uptimeMillis();
+        lastClick = 0;
+        h.removeCallbacks(tick);
+        h.postDelayed(tick, 1200);
+    }
+
+    private void process() {
+        if (target == null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - startedAt > 60000) { fail(); return; }
+        if (now - lastProgress > 15000) { fail(); return; }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null && now - lastClick > 900) {
+            List<AccessibilityNodeInfo> all = new ArrayList<>();
+            walk(root, all, 0);
+            doStep(all);
+        }
+        h.removeCallbacks(tick);
+        if (target != null) h.postDelayed(tick, 800);
+    }
+
+    private void doStep(List<AccessibilityNodeInfo> all) {
+        boolean toH = HONOLULU.equals(target);
+        if (step == 0) {
+            if (find(all, REGION_ROW, true) != null) { step = 1; progress(); return; }
+            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            if (row != null) { click(row); step = 1; }
+            return;
+        }
+        if (step == 1) {
+            AccessibilityNodeInfo auto = findAuto(all);
+            if (auto != null && isChecked(auto)) { click(clickable(auto)); return; }
+            AccessibilityNodeInfo region = clickable(find(all, REGION_ROW, true));
+            if (region != null) { click(region); step = 2; return; }
+            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            if (row != null) click(row);
+            return;
+        }
+        if (step == 2) {
+            String[] words = toH ? REGION_US : REGION_AU;
+            AccessibilityNodeInfo n = clickable(find(all, words, true));
+            if (n == null) n = clickable(find(all, words, false));
+            if (n != null) { click(n); step = 3; return; }
+            scroll(all);
+            return;
+        }
+        if (step == 3) {
+            String[] words = toH ? TARGET_H : TARGET_S;
+            AccessibilityNodeInfo n = clickable(find(all, words, false));
+            if (n != null) { click(n); finish(); return; }
+            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            if (row != null) { click(row); return; }
+            scroll(all);
+        }
+    }
+
+    private void finish() {
+        target = null;
+        toast(HONOLULU.equals(target) ? "" : "已切換時區");
+        h.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_HOME), 900);
+    }
+
+    private void fail() {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        walk(root, all, 0);
+        StringBuilder sb = new StringBuilder();
+        int c = 0;
+        for (AccessibilityNodeInfo n : all) {
+            String t = text(n);
+            if (!t.isEmpty() && c < 14) { sb.append(t).append(" | "); c++; }
+        }
+        target = null;
+        toast("切換失敗（卡在步驟 " + step + "），畫面文字：" + sb);
+    }
+
+    private void progress() { lastProgress = SystemClock.uptimeMillis(); }
+
+    private void click(AccessibilityNodeInfo n) {
+        if (n == null) return;
+        n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        lastClick = lastProgress = SystemClock.uptimeMillis();
+    }
+
+    private void scroll(List<AccessibilityNodeInfo> all) {
+        for (AccessibilityNodeInfo n : all) {
+            if (n.isScrollable()) {
+                n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                lastClick = SystemClock.uptimeMillis();
+                return;
+            }
+        }
+    }
+
+    private void toast(String msg) {
+        if (msg.isEmpty()) return;
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+    }
+
+    private void walk(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int d) {
+        if (n == null || d > 30) return;
+        out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), out, d + 1);
+    }
+
+    private static String text(AccessibilityNodeInfo n) {
+        CharSequence c = n.getText();
+        if (c == null) c = n.getContentDescription();
+        return c == null ? "" : c.toString().trim().toLowerCase();
+    }
+
+    private static AccessibilityNodeInfo find(List<AccessibilityNodeInfo> all, String[] words, boolean exact) {
+        for (AccessibilityNodeInfo n : all) {
+            String t = text(n);
+            if (t.isEmpty()) continue;
+            for (String w : words) {
+                if (exact ? t.equals(w) : t.contains(w)) return n;
+            }
+        }
+        return null;
+    }
+
+    private static AccessibilityNodeInfo clickable(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo p = n;
+        for (int i = 0; i < 6 && p != null; i++) {
+            if (p.isClickable()) return p;
+            p = p.getParent();
+        }
+        return null;
+    }
+
+    private static boolean isAutoText(String t) {
+        boolean tz = t.contains("time zone") || t.contains("時區") || t.contains("时区");
+        boolean au = t.contains("automatic") || t.contains("location") || t.contains("network")
+                || t.contains("自動") || t.contains("自动") || t.contains("位置")
+                || t.contains("網路") || t.contains("网络");
+        return (tz && au) || t.equals("set automatically") || t.equals("自動設定") || t.equals("自动设置");
+    }
+
+    private AccessibilityNodeInfo findAuto(List<AccessibilityNodeInfo> all) {
+        for (AccessibilityNodeInfo n : all) {
+            String t = text(n);
+            if (!t.isEmpty() && isAutoText(t) && clickable(n) != null) return n;
+        }
+        return null;
+    }
+
+    private boolean isChecked(AccessibilityNodeInfo node) {
+        AccessibilityNodeInfo row = clickable(node);
+        if (row == null) return false;
+        List<AccessibilityNodeInfo> sub = new ArrayList<>();
+        walk(row, sub, 0);
+        AccessibilityNodeInfo up = row.getParent();
+        if (up != null) walk(up, sub, 0);
+        for (AccessibilityNodeInfo n : sub) {
+            if (n.isCheckable()) return n.isChecked();
+        }
+        return false;
+    }
+}

@@ -11,8 +11,8 @@ public class HonoluluWidgetSmall extends AppWidgetProvider {
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_small);
-        Intent i = new Intent(ctx, HonoluluWidget.class).setAction(HonoluluWidget.ACTION_SWITCH);
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, 0, i,
+        Intent i = new Intent(ctx, SwitchActivity.class);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 2, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.small_root, pi);
         mgr.updateAppWidget(ids, views);

@@ -1,6 +1,13 @@
 package com.mrjackychung.tzwidget;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.AlertDialog;
+import android.view.ContextThemeWrapper;
+import android.view.WindowManager;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -135,9 +142,34 @@ public class TzService extends AccessibilityService {
     }
 
     private void finish() {
+        final String want = target;
         target = null;
-        toast(HONOLULU.equals(target) ? "" : "已切換時區");
-        h.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_HOME), 900);
+        h.postDelayed(() -> showDone(want), 1300);
+    }
+
+    private void showDone(String want) {
+        TimeZone.setDefault(null);
+        TimeZone tz = TimeZone.getDefault();
+        long now = System.currentTimeMillis();
+        boolean ok = want != null && TimeZone.getTimeZone(want).getOffset(now) == tz.getOffset(now);
+        SimpleDateFormat f = new SimpleDateFormat("EEE HH:mm", Locale.getDefault());
+        f.setTimeZone(tz);
+        String msg = (ok ? "✅ 已經調好了\n" : "⚠️ 看起來沒有切換成功\n")
+                + "目前時區：" + tz.getID() + "\n現在時間：" + f.format(new Date(now));
+        try {
+            AlertDialog d = new AlertDialog.Builder(new ContextThemeWrapper(this,
+                    android.R.style.Theme_DeviceDefault_Light_Dialog_Alert))
+                    .setTitle(ok ? "時區已切換" : "請檢查")
+                    .setMessage(msg)
+                    .setCancelable(false)
+                    .setPositiveButton("好", (x, y) -> performGlobalAction(GLOBAL_ACTION_HOME))
+                    .create();
+            d.getWindow().setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
+            d.show();
+        } catch (Throwable t) {
+            toast(msg);
+            performGlobalAction(GLOBAL_ACTION_HOME);
+        }
     }
 
     private void fail() {

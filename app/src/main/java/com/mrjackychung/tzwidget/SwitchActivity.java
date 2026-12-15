@@ -22,7 +22,11 @@ public class SwitchActivity extends Activity {
         }
         TimeZone.setDefault(null);
         String cur = TimeZone.getDefault().getID();
-        String t = TzService.HONOLULU.equals(cur) ? TzService.SYDNEY : TzService.HONOLULU;
+        // Sydney -> Honolulu; anything else (Honolulu, or a half-finished switch) -> back to Sydney
+        long now = System.currentTimeMillis();
+        boolean inSydney = TimeZone.getTimeZone(TzService.SYDNEY).getOffset(now)
+                == TimeZone.getDefault().getOffset(now);
+        String t = inSydney ? TzService.HONOLULU : TzService.SYDNEY;
         Toast.makeText(this, TzService.HONOLULU.equals(t) ? "切換到 Honolulu…" : "切換回 Sydney…",
                 Toast.LENGTH_SHORT).show();
         s.begin(t);

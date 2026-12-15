@@ -75,32 +75,32 @@ public class TzService extends AccessibilityService {
         boolean toH = HONOLULU.equals(target);
         if (step == 0) {
             if (find(all, REGION_ROW, true) != null) { step = 1; progress(); return; }
-            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            AccessibilityNodeInfo row = findClickable(all, TZ_ROW, true);
             if (row != null) { click(row); step = 1; }
             return;
         }
         if (step == 1) {
             AccessibilityNodeInfo auto = findAuto(all);
             if (auto != null && isChecked(auto)) { click(clickable(auto)); return; }
-            AccessibilityNodeInfo region = clickable(find(all, REGION_ROW, true));
+            AccessibilityNodeInfo region = findClickable(all, REGION_ROW, true);
             if (region != null) { click(region); step = 2; return; }
-            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            AccessibilityNodeInfo row = findClickable(all, TZ_ROW, true);
             if (row != null) click(row);
             return;
         }
         if (step == 2) {
             String[] words = toH ? REGION_US : REGION_AU;
-            AccessibilityNodeInfo n = clickable(find(all, words, true));
-            if (n == null) n = clickable(find(all, words, false));
+            AccessibilityNodeInfo n = findClickable(all, words, true);
+            if (n == null) n = findClickable(all, words, false);
             if (n != null) { click(n); step = 3; return; }
             scroll(all);
             return;
         }
         if (step == 3) {
             String[] words = toH ? TARGET_H : TARGET_S;
-            AccessibilityNodeInfo n = clickable(find(all, words, false));
+            AccessibilityNodeInfo n = findClickable(all, words, false);
             if (n != null) { click(n); finish(); return; }
-            AccessibilityNodeInfo row = clickable(find(all, TZ_ROW, true));
+            AccessibilityNodeInfo row = findClickable(all, TZ_ROW, true);
             if (row != null) { click(row); return; }
             scroll(all);
         }
@@ -167,6 +167,22 @@ public class TzService extends AccessibilityService {
             if (t.isEmpty()) continue;
             for (String w : words) {
                 if (exact ? t.equals(w) : t.contains(w)) return n;
+            }
+        }
+        return null;
+    }
+
+    /** First node matching the words that actually has a clickable ancestor (skips section headers). */
+    private static AccessibilityNodeInfo findClickable(List<AccessibilityNodeInfo> all, String[] words, boolean exact) {
+        for (AccessibilityNodeInfo n : all) {
+            String t = text(n);
+            if (t.isEmpty()) continue;
+            for (String w : words) {
+                if (exact ? t.equals(w) : t.contains(w)) {
+                    AccessibilityNodeInfo c = clickable(n);
+                    if (c != null && c.isEnabled()) return c;
+                    break;
+                }
             }
         }
         return null;

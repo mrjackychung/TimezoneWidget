@@ -1,9 +1,8 @@
 # Honolulu Time Widget
-桌面小工具：顯示 Honolulu 時間，點擊後把系統時區切到 Pacific/Honolulu；再點一下切回 Australia/Sydney（來回切換）。
+桌面小工具：點擊在 Pacific/Honolulu 與 Australia/Sydney 之間切換系統時區（透過 Shizuku）。
+另有一個 SIM 設定快捷 widget。
 
-Android 不允許一般 App 直接改系統時區，需要一次性用 adb 授權：
-
-    adb shell pm grant com.mrjackychung.tzwidget android.permission.SET_TIME_ZONE
-    adb shell pm grant com.mrjackychung.tzwidget android.permission.WRITE_SECURE_SETTINGS
-
-未授權時，點擊會跳到系統「日期與時間」設定頁。APK 在 Releases 下載。
+## 使用
+1. 安裝 Shizuku 並啟動（無線調試或 adb 啟動）。
+2. 打開本 App，按「授權 Shizuku」。
+3. 桌面加入 "Honolulu Time" widget，點一下即可切換。

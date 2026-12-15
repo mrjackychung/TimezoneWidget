@@ -8,6 +8,7 @@ Android 桌面小工具：點一下，在 **Pacific/Honolulu** 與 **Australia/S
 |---|---|---|
 | Honolulu Time | 2×2 | 顯示 Honolulu 時間與日期，點擊切換系統時區 |
 | Honolulu 1x1 | 1×1 | 精簡版，只顯示 🌺 與時間，點擊切換系統時區 |
+| Sydney + Honolulu 雙時鐘 | 2×1 | 同時顯示兩地時間，不改系統時區，**不需要 Shizuku 或任何權限** |
 | SIM 設定 | 2×1 | 點擊直接開啟手機的 SIM／行動網路設定頁（不能直接開關 SIM） |
 
 切換規則：目前不是 Honolulu → 切到 Honolulu；目前是 Honolulu → 切回 Sydney。切換時會同時關閉「自動時區」，否則系統會立刻改回去。

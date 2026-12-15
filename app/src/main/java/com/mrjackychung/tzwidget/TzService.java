@@ -21,7 +21,7 @@ public class TzService extends AccessibilityService {
     static final String[] REGION_ROW = {"region", "地區", "地区", "區域", "区域"};
     static final String[] REGION_US = {"united states", "美國", "美国"};
     static final String[] REGION_AU = {"australia", "澳洲", "澳大利亞", "澳大利亚"};
-    static final String[] TARGET_H = {"honolulu", "hawaii", "夏威夷", "檀香山", "火奴魯魯", "火奴鲁鲁"};
+    static final String[] TARGET_H = {"honolulu", "檀香山", "火奴魯魯", "火奴鲁鲁", "hawaii", "夏威夷"};
     static final String[] TARGET_S = {"sydney", "悉尼", "雪梨", "canberra", "堪培拉"};
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -121,12 +121,40 @@ public class TzService extends AccessibilityService {
                 }
             }
             String[] words = toH ? TARGET_H : TARGET_S;
-            AccessibilityNodeInfo n = findClickable(all, words, false);
+            AccessibilityNodeInfo n = findClickablePriority(all, words);
             if (n != null) { click(n); finish(); return; }
             AccessibilityNodeInfo row = findClickable(all, TZ_ROW, true);
             if (row != null) { click(row); return; }
             scroll(all);
         }
+    }
+
+    private static final String[] EXCLUDE = {"adak", "aleutian", "阿達克", "阿达克", "阿留申"};
+
+    private boolean hasExcluded(String t) {
+        for (String x : EXCLUDE) if (t.contains(x)) return true;
+        return false;
+    }
+
+    /** Tries the words in order (best match first) and skips Adak / Hawaii-Aleutian rows. */
+    private AccessibilityNodeInfo findClickablePriority(List<AccessibilityNodeInfo> all, String[] words) {
+        for (String w : words) {
+            for (AccessibilityNodeInfo n : all) {
+                if (n.isEditable()) continue;
+                String t = text(n);
+                if (t.isEmpty() || !t.contains(w) || hasExcluded(t)) continue;
+                AccessibilityNodeInfo c = clickable(n);
+                if (c == null || !c.isEnabled() || c.isEditable()) continue;
+                List<AccessibilityNodeInfo> sub = new ArrayList<>();
+                walk(c, sub, 0);
+                boolean bad = false;
+                for (AccessibilityNodeInfo x : sub) {
+                    if (hasExcluded(text(x))) { bad = true; break; }
+                }
+                if (!bad) return c;
+            }
+        }
+        return null;
     }
 
     private boolean isRegionList(List<AccessibilityNodeInfo> all) {

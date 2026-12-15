@@ -29,6 +29,7 @@ public class TzService extends AccessibilityService {
     private String target;
     private int step;
     private long startedAt, lastProgress, lastClick;
+    private boolean searched;
 
     @Override
     protected void onServiceConnected() { instance = this; }
@@ -52,6 +53,7 @@ public class TzService extends AccessibilityService {
         step = 0;
         startedAt = lastProgress = SystemClock.uptimeMillis();
         lastClick = 0;
+        searched = false;
         h.removeCallbacks(tick);
         h.postDelayed(tick, 1200);
     }
@@ -80,6 +82,7 @@ public class TzService extends AccessibilityService {
             return;
         }
         if (step == 1) {
+            if (isRegionList(all)) { step = 2; progress(); return; }
             AccessibilityNodeInfo auto = findAuto(all);
             if (auto != null && isChecked(auto)) { click(clickable(auto)); return; }
             AccessibilityNodeInfo region = findClickable(all, REGION_ROW, true);
@@ -90,6 +93,19 @@ public class TzService extends AccessibilityService {
         }
         if (step == 2) {
             String[] words = toH ? REGION_US : REGION_AU;
+            if (!searched) {
+                for (AccessibilityNodeInfo e : all) {
+                    if (e.isEditable()) {
+                        android.os.Bundle args = new android.os.Bundle();
+                        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                                toH ? "United States" : "Australia");
+                        e.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                        searched = true;
+                        lastClick = lastProgress = SystemClock.uptimeMillis();
+                        return;
+                    }
+                }
+            }
             AccessibilityNodeInfo n = findClickable(all, words, true);
             if (n == null) n = findClickable(all, words, false);
             if (n != null) { click(n); step = 3; return; }
@@ -104,6 +120,11 @@ public class TzService extends AccessibilityService {
             if (row != null) { click(row); return; }
             scroll(all);
         }
+    }
+
+    private boolean isRegionList(List<AccessibilityNodeInfo> all) {
+        if (find(all, new String[]{"search region", "搜尋地區", "搜索地区", "搜尋區域", "搜索区域"}, false) != null) return true;
+        return find(all, new String[]{"afghanistan", "albania", "阿富汗", "阿爾巴尼亞", "阿尔巴尼亚"}, true) != null;
     }
 
     private void finish() {
@@ -157,7 +178,8 @@ public class TzService extends AccessibilityService {
 
     private static String text(AccessibilityNodeInfo n) {
         CharSequence c = n.getText();
-        if (c == null) c = n.getContentDescription();
+        if ((c == null || c.length() == 0) && android.os.Build.VERSION.SDK_INT >= 26) c = n.getHintText();
+        if (c == null || c.length() == 0) c = n.getContentDescription();
         return c == null ? "" : c.toString().trim().toLowerCase();
     }
 

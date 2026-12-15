@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def fixedKs = file("${rootDir}/signing.jks")
+
 android {
     namespace 'com.mrjackychung.tzwidget'
     compileSdk 34
@@ -9,6 +11,19 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0'
+    }
+    signingConfigs {
+        fixed {
+            storeFile fixedKs
+            storePassword 'tzwidget'
+            keyAlias 'tz'
+            keyPassword 'tzwidget'
+        }
+    }
+    buildTypes {
+        debug {
+            if (fixedKs.exists()) signingConfig signingConfigs.fixed
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

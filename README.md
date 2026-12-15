@@ -1,5 +1,5 @@
 # Honolulu Time Widget
-桌面小工具：顯示 Honolulu 時間，點擊後把系統時區切到 Pacific/Honolulu。
+桌面小工具：顯示 Honolulu 時間，點擊後把系統時區切到 Pacific/Honolulu；再點一下切回 Australia/Sydney（來回切換）。
 
 Android 不允許一般 App 直接改系統時區，需要一次性用 adb 授權：
 

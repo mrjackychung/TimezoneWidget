@@ -37,7 +37,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="點擊切換系統時區"
+        android:text="點擊切換 Honolulu ⇄ Sydney"
         android:textColor="#99FFFFFF"
         android:textSize="11sp" />
 </LinearLayout>

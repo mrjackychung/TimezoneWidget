@@ -14,6 +14,7 @@ import android.widget.Toast;
 public class HonoluluWidget extends AppWidgetProvider {
     static final String ACTION_SWITCH = "com.mrjackychung.tzwidget.SWITCH";
     static final String TZ = "Pacific/Honolulu";
+    static final String HOME_TZ = "Australia/Sydney";
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -34,9 +35,14 @@ public class HonoluluWidget extends AppWidgetProvider {
             try {
                 Settings.Global.putInt(ctx.getContentResolver(), "auto_time_zone", 0);
             } catch (Exception ignored) { }
+            // Re-read the real system zone (the cached default can be stale)
+            java.util.TimeZone.setDefault(null);
+            boolean inHonolulu = TZ.equals(java.util.TimeZone.getDefault().getID());
+            String target = inHonolulu ? HOME_TZ : TZ;
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-            am.setTimeZone(TZ);
-            Toast.makeText(ctx, "已切換到 Honolulu 時區", Toast.LENGTH_SHORT).show();
+            am.setTimeZone(target);
+            Toast.makeText(ctx, inHonolulu ? "已切回 Sydney 時區" : "已切換到 Honolulu 時區",
+                    Toast.LENGTH_SHORT).show();
         } catch (SecurityException e) {
             Toast.makeText(ctx, "沒有權限，請先用 adb 授權（見 README），或手動選擇時區", Toast.LENGTH_LONG).show();
             Intent s = new Intent(Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

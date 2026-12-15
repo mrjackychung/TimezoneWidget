@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SET_TIME_ZONE" />
+    <queries>
+        <intent><action android:name="android.settings.NETWORK_OPERATOR_SETTINGS" /></intent>
+    </queries>
     <application android:label="Honolulu Time" android:icon="@drawable/ic_launcher">
         <receiver android:name=".HonoluluWidget" android:exported="false">
             <intent-filter>
@@ -9,6 +12,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                        android:resource="@xml/widget_info" />
+        </receiver>
+        <receiver android:name=".SimWidget" android:exported="false" android:label="SIM 設定">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                       android:resource="@xml/widget_sim_info" />
         </receiver>
     </application>
 </manifest>

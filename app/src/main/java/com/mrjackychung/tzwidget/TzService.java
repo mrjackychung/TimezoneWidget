@@ -14,6 +14,8 @@ import java.util.List;
 /** Drives the system "Date & time" settings screens to change the time zone. */
 public class TzService extends AccessibilityService {
     static volatile TzService instance;
+    /** True when SwitchActivity turned the service on by itself, so we turn it off again when done. */
+    static volatile boolean autoMode;
     static final String HONOLULU = "Pacific/Honolulu";
     static final String SYDNEY = "Australia/Sydney";
 
@@ -222,6 +224,10 @@ public class TzService extends AccessibilityService {
         b.setOnClickListener(v -> {
             removeOverlay();
             performGlobalAction(GLOBAL_ACTION_HOME);
+            if (autoMode) {
+                autoMode = false;
+                h.postDelayed(this::disableSelf, 400);
+            }
         });
         box.addView(t);
         box.addView(m);

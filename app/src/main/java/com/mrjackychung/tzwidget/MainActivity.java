@@ -47,6 +47,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        status.setText(TzService.instance != null ? "無障礙服務：已開啟 ✅" : "無障礙服務：未開啟");
+        boolean auto = checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        status.setText((TzService.instance != null ? "無障礙服務：目前開啟\n" : "無障礙服務：目前關閉\n")
+                + (auto ? "自動開關：已授權 ✅（點 widget 時才自動開啟，切完自動關閉）"
+                        : "自動開關：未授權（需電腦用 adb 授權一次，見說明）"));
     }
 }

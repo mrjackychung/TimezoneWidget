@@ -129,7 +129,7 @@ public class TzService extends AccessibilityService {
         }
     }
 
-    private static final String[] EXCLUDE = {"adak", "aleutian", "阿達克", "阿达克", "阿留申"};
+    private static final String[] EXCLUDE = {"adak", "阿達克", "阿达克"};
 
     private boolean hasExcluded(String t) {
         for (String x : EXCLUDE) if (t.contains(x)) return true;

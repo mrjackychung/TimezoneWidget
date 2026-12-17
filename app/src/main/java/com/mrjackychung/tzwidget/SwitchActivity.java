@@ -63,9 +63,7 @@ public class SwitchActivity extends Activity {
         if (simMode) {
             Toast.makeText(this, "切換 CMCC SIM…", Toast.LENGTH_SHORT).show();
             s.beginSim();
-            Intent i = new Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS);
-            if (i.resolveActivity(getPackageManager()) == null) i = new Intent(Settings.ACTION_WIRELESS_SETTINGS);
-            startActivity(i);
+            startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
             finish();
             return;
         }

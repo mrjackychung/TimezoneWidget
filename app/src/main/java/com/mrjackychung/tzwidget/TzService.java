@@ -81,9 +81,9 @@ public class TzService extends AccessibilityService {
     }
 
     // ---------------- CMCC SIM on/off ----------------
-    static final String[] SIM_NAMES = {"cmcc", "china mobile", "中国移动", "中國移動"};
-    static final String[] SIM_NAV = {"sims", "sim cards", "sims & mobile network", "mobile network",
-            "sim 卡", "sim卡", "移动网络", "行動網路"};
+    static final String[] SIM_NAMES = {"cmcc", "china mobile", "中国移动", "中國移動"};  // matched exactly
+    static final String[] SIM_NAV = {"sims", "sim cards", "sim 卡", "sim卡",
+            "sims & mobile network", "mobile network", "移动网络", "行動網路"};
     static final String[] CONFIRM = {"turn off", "yes", "ok", "confirm", "disable", "turn on",
             "关闭", "關閉", "确定", "確定", "是", "停用", "启用", "啟用", "确认", "確認"};
 
@@ -98,20 +98,26 @@ public class TzService extends AccessibilityService {
         h.postDelayed(tick, 350);
     }
 
-    /** The on/off switch that sits in the same row as the CMCC name. */
+    /**
+     * The on/off switch in the same row as the CMCC name. Only accepted when the name matches exactly
+     * and the smallest enclosing group holds exactly one switch, so no other switch (airplane mode,
+     * the other SIM, ...) can be picked by mistake.
+     */
     private AccessibilityNodeInfo findSimSwitch(List<AccessibilityNodeInfo> all) {
         for (AccessibilityNodeInfo n : all) {
             if (n.isEditable()) continue;
             String t = text(n);
-            if (t.isEmpty()) continue;
             boolean hit = false;
-            for (String w : SIM_NAMES) if (t.contains(w)) { hit = true; break; }
+            for (String w : SIM_NAMES) if (t.equals(w)) { hit = true; break; }
             if (!hit) continue;
             AccessibilityNodeInfo p = n;
             for (int i = 0; i < 5 && p != null; i++) {
                 List<AccessibilityNodeInfo> sub = new ArrayList<>();
                 walk(p, sub, 0);
-                for (AccessibilityNodeInfo x : sub) if (x.isCheckable()) return x;
+                List<AccessibilityNodeInfo> sw = new ArrayList<>();
+                for (AccessibilityNodeInfo x : sub) if (x.isCheckable()) sw.add(x);
+                if (sw.size() == 1) return sw.get(0);
+                if (sw.size() > 1) break;       // group is too big: this match is not a single row
                 p = p.getParent();
             }
         }
@@ -129,8 +135,16 @@ public class TzService extends AccessibilityService {
                 simClickAt = now;
                 return;
             }
-            AccessibilityNodeInfo nav = findClickable(all, SIM_NAV, true);
-            if (nav != null) click(nav);
+            if (find(all, new String[]{"use this sim", "sim identification"}, true) != null) {
+                // landed on a single SIM's detail page: go back to the list
+                performGlobalAction(GLOBAL_ACTION_BACK);
+                lastClick = SystemClock.uptimeMillis();
+                return;
+            }
+            for (String w : SIM_NAV) {
+                AccessibilityNodeInfo nav = findClickable(all, new String[]{w}, true);
+                if (nav != null) { click(nav); return; }
+            }
             return;
         }
         if (sw == null) {                       // probably a confirmation dialog

@@ -40,6 +40,18 @@ public class MainActivity extends Activity {
         root.addView(tip);
         root.addView(info);
         root.addView(a11y);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Button q = new Button(this);
+            q.setText("③ 加到快速設定");
+            q.setOnClickListener(v -> {
+                android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
+                sbm.requestAddTileService(new android.content.ComponentName(this, TzTile.class),
+                        "時區切換",
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile),
+                        getMainExecutor(), r -> { });
+            });
+            root.addView(q);
+        }
         root.addView(test);
         setContentView(root);
     }

@@ -32,6 +32,10 @@ public class TzService extends AccessibilityService {
     private int step;
     private long startedAt, lastProgress, lastClick;
     private boolean searched;
+    private String mode = "TZ";
+    private int simStep;
+    private boolean simInitial;
+    private long simClickAt;
 
     @Override
     protected void onServiceConnected() { instance = this; }
@@ -51,6 +55,7 @@ public class TzService extends AccessibilityService {
     }
 
     void begin(String tz) {
+        mode = "TZ";
         target = tz;
         step = 0;
         startedAt = lastProgress = SystemClock.uptimeMillis();
@@ -69,10 +74,80 @@ public class TzService extends AccessibilityService {
         if (root != null && now - lastClick > 350) {
             List<AccessibilityNodeInfo> all = new ArrayList<>();
             walk(root, all, 0);
-            doStep(all);
+            if ("SIM".equals(mode)) doSim(all); else doStep(all);
         }
         h.removeCallbacks(tick);
         if (target != null) h.postDelayed(tick, 300);
+    }
+
+    // ---------------- CMCC SIM on/off ----------------
+    static final String[] SIM_NAMES = {"cmcc", "china mobile", "中国移动", "中國移動"};
+    static final String[] SIM_NAV = {"sims", "sim cards", "sims & mobile network", "mobile network",
+            "sim 卡", "sim卡", "移动网络", "行動網路"};
+    static final String[] CONFIRM = {"turn off", "yes", "ok", "confirm", "disable", "turn on",
+            "关闭", "關閉", "确定", "確定", "是", "停用", "启用", "啟用", "确认", "確認"};
+
+    /** Toggles the CMCC SIM switch on the SIMs page. */
+    void beginSim() {
+        mode = "SIM";
+        target = "SIM";
+        simStep = 0;
+        startedAt = lastProgress = SystemClock.uptimeMillis();
+        lastClick = 0;
+        h.removeCallbacks(tick);
+        h.postDelayed(tick, 350);
+    }
+
+    /** The on/off switch that sits in the same row as the CMCC name. */
+    private AccessibilityNodeInfo findSimSwitch(List<AccessibilityNodeInfo> all) {
+        for (AccessibilityNodeInfo n : all) {
+            if (n.isEditable()) continue;
+            String t = text(n);
+            if (t.isEmpty()) continue;
+            boolean hit = false;
+            for (String w : SIM_NAMES) if (t.contains(w)) { hit = true; break; }
+            if (!hit) continue;
+            AccessibilityNodeInfo p = n;
+            for (int i = 0; i < 5 && p != null; i++) {
+                List<AccessibilityNodeInfo> sub = new ArrayList<>();
+                walk(p, sub, 0);
+                for (AccessibilityNodeInfo x : sub) if (x.isCheckable()) return x;
+                p = p.getParent();
+            }
+        }
+        return null;
+    }
+
+    private void doSim(List<AccessibilityNodeInfo> all) {
+        long now = SystemClock.uptimeMillis();
+        AccessibilityNodeInfo sw = findSimSwitch(all);
+        if (simStep == 0) {
+            if (sw != null) {
+                simInitial = sw.isChecked();
+                click(sw);
+                simStep = 1;
+                simClickAt = now;
+                return;
+            }
+            AccessibilityNodeInfo nav = findClickable(all, SIM_NAV, true);
+            if (nav != null) click(nav);
+            return;
+        }
+        if (sw == null) {                       // probably a confirmation dialog
+            AccessibilityNodeInfo ok = findClickable(all, CONFIRM, true);
+            if (ok != null) click(ok);
+            return;
+        }
+        if (sw.isChecked() != simInitial) {
+            final boolean on = sw.isChecked();
+            target = null;
+            h.postDelayed(() -> showOverlay("✅ 已完成", "CMCC SIM 現在：" + (on ? "已開啟" : "已關閉")), 1200);
+            return;
+        }
+        if (now - simClickAt > 10000) {
+            target = null;
+            showOverlay("⚠️ 沒有看到變化", "CMCC 的開關沒有改變，可能被系統拒絕，請手動檢查。");
+        }
     }
 
     private void doStep(List<AccessibilityNodeInfo> all) {

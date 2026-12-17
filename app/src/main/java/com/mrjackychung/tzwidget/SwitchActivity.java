@@ -18,10 +18,12 @@ import java.util.TimeZone;
 public class SwitchActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private int tries;
+    private boolean simMode;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        simMode = "sim".equals(getIntent().getStringExtra("mode"));
         if (TzService.instance != null) { go(); return; }
         if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
             try {
@@ -58,6 +60,15 @@ public class SwitchActivity extends Activity {
 
     private void go() {
         TzService s = TzService.instance;
+        if (simMode) {
+            Toast.makeText(this, "切換 CMCC SIM…", Toast.LENGTH_SHORT).show();
+            s.beginSim();
+            Intent i = new Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS);
+            if (i.resolveActivity(getPackageManager()) == null) i = new Intent(Settings.ACTION_WIRELESS_SETTINGS);
+            startActivity(i);
+            finish();
+            return;
+        }
         TimeZone.setDefault(null);
         TimeZone cur = TimeZone.getDefault();
         boolean inSydney = cur.getID().equals(TzService.SYDNEY)

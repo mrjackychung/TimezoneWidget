@@ -51,6 +51,16 @@ public class MainActivity extends Activity {
                         getMainExecutor(), r -> { });
             });
             root.addView(q);
+            Button q2 = new Button(this);
+            q2.setText("④ 加 CMCC SIM 到快速設定");
+            q2.setOnClickListener(v -> {
+                android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
+                sbm.requestAddTileService(new android.content.ComponentName(this, TzSimTile.class),
+                        "CMCC SIM",
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile),
+                        getMainExecutor(), r -> { });
+            });
+            root.addView(q2);
         }
         root.addView(test);
         setContentView(root);

@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="📶 SIM"
+        android:text="📶 CMCC"
         android:textColor="#FFFFFF"
         android:textSize="26sp" />
 
@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="點擊開啟 SIM 設定"
+        android:text="點擊開啟／關閉"
         android:textColor="#CCFFFFFF"
         android:textSize="12sp" />
 </LinearLayout>

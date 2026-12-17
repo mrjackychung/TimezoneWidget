@@ -36,6 +36,7 @@ public class TzService extends AccessibilityService {
     private int simStep;
     private boolean simInitial;
     private long simClickAt;
+    private int simIdle, simBacks;
 
     @Override
     protected void onServiceConnected() { instance = this; }
@@ -98,6 +99,8 @@ public class TzService extends AccessibilityService {
         mode = "SIM";
         target = "SIM";
         simStep = 0;
+        simIdle = 0;
+        simBacks = 0;
         startedAt = lastProgress = SystemClock.uptimeMillis();
         lastClick = 0;
         h.removeCallbacks(tick);
@@ -160,7 +163,14 @@ public class TzService extends AccessibilityService {
             }
             for (String w : SIM_NAV) {
                 AccessibilityNodeInfo nav = findClickable(all, new String[]{w}, true);
-                if (nav != null) { click(nav); return; }
+                if (nav != null) { click(nav); simIdle = 0; return; }
+            }
+            // Not on a page we recognise: back out a few times and look again
+            if (++simIdle > 5 && simBacks < 3) {
+                simIdle = 0;
+                simBacks++;
+                performGlobalAction(GLOBAL_ACTION_BACK);
+                lastClick = lastProgress = SystemClock.uptimeMillis();
             }
             return;
         }

@@ -63,7 +63,8 @@ public class SwitchActivity extends Activity {
         if (simMode) {
             Toast.makeText(this, "切換 CMCC SIM…", Toast.LENGTH_SHORT).show();
             s.beginSim();
-            startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+            startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             finish();
             return;
         }
@@ -75,7 +76,8 @@ public class SwitchActivity extends Activity {
         Toast.makeText(this, TzService.HONOLULU.equals(t) ? "切換到 Honolulu…" : "切換回 Sydney…",
                 Toast.LENGTH_SHORT).show();
         s.begin(t);
-        startActivity(new Intent(Settings.ACTION_DATE_SETTINGS));
+        startActivity(new Intent(Settings.ACTION_DATE_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

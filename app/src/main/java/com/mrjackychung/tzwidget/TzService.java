@@ -73,8 +73,14 @@ public class TzService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root != null && now - lastClick > 350) {
             List<AccessibilityNodeInfo> all = new ArrayList<>();
-            walk(root, all, 0);
-            if ("SIM".equals(mode)) doSim(all); else doStep(all);
+            if ("SIM".equals(mode)) {
+                collectAllWindows(all);
+                if (all.isEmpty()) walk(root, all, 0);
+                doSim(all);
+            } else {
+                walk(root, all, 0);
+                doStep(all);
+            }
         }
         h.removeCallbacks(tick);
         if (target != null) h.postDelayed(tick, 300);
@@ -96,6 +102,17 @@ public class TzService extends AccessibilityService {
         lastClick = 0;
         h.removeCallbacks(tick);
         h.postDelayed(tick, 350);
+    }
+
+    private void collectAllWindows(List<AccessibilityNodeInfo> out) {
+        try {
+            List<android.view.accessibility.AccessibilityWindowInfo> ws = getWindows();
+            if (ws == null) return;
+            for (android.view.accessibility.AccessibilityWindowInfo w : ws) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null) walk(r, out, 0);
+            }
+        } catch (Exception ignored) { }
     }
 
     /**
@@ -147,11 +164,9 @@ public class TzService extends AccessibilityService {
             }
             return;
         }
-        if (sw == null) {                       // probably a confirmation dialog
-            AccessibilityNodeInfo ok = findClickable(all, CONFIRM, true);
-            if (ok != null) click(ok);
-            return;
-        }
+        AccessibilityNodeInfo ok = findClickable(all, CONFIRM, true);   // "Turn off" / "Turn on" dialog
+        if (ok != null) { click(ok); return; }
+        if (sw == null) return;
         if (sw.isChecked() != simInitial) {
             final boolean on = sw.isChecked();
             target = null;
